@@ -10,7 +10,9 @@ The project concerns Japanese woodblock prints (*ukiyo-e*); its goal is to recov
 
 ## How
 
-We build a lightweight Python package that decomposes a print image into a small number of soft color layers that can represent overprinting and gradients, using methods that draw on published work. The first version is a [marimo](https://marimo.io/) notebook, exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation and no uploads: images stay on the user's computer. A user drags in a print, chooses the number of layers, and inspects the result in a viewer that turns layers on and off and adjusts their opacity. Exporting layers to editors such as GIMP is planned.
+## Approach
+
+This repository is for the development of a lightweight Python package that decomposes a print image into a small number of soft color layers (that can represent overprinting and gradients), using methods that draw on published work. The first version is a [marimo](https://marimo.io/) notebook, exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation and no uploads: images stay on the user's computer. A user drags in a print, chooses the number of layers, and inspects the result in a viewer that turns layers on and off and adjusts their opacity.
 
 ```mermaid
 flowchart LR
