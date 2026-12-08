@@ -1,6 +1,6 @@
 # Lifting Layers
 
-Lifting Layers is a research software project of the [Center for Digital Humanities at Princeton](https://cdh.princeton.edu/) (CDH), in partnership with Paize Keulemans (East Asian Studies) and the Princeton University Art Museum (Should it be counted?). The project is under active development.
+This repository contains in-progress research software developed for the [CDH](https://cdh.princeton.edu/) project Lifting Layers, a research partnership with Paize Keulemans (East Asian Studies).
 
 ## Why
 
