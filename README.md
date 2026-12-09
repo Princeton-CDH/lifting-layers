@@ -4,11 +4,9 @@ This repository contains in-progress research software developed for the [CDH](h
 
 ## Why
 
-A 19th-century Japanese colour woodblock print (*ukiyo-e*) is built from successive printing passes: a printer inks one carved block, presses paper onto it, and repeats with the next. Only the finished stack survives, and in it one colour may run across bodies, garments, and landscape. Inks are semi-transparent and overprint each other, and gradients (*bokashi*) are made by wiping ink unevenly, so a photograph of a print does not show the individual layers directly. Paper, fading, and digitization differences make matters harder: two copies of the same design can look very different.
+A 19th-century Japanese color woodblock print (*ukiyo-e*) is built from successive printing passes: a printer inks one carved block, presses paper onto it, and repeats with the next. Only the finished stack survives, and in it one color may run across bodies, garments, and landscape. Inks are semi-transparent and overprint each other, and gradients (*bokashi*) are made by wiping ink unevenly, so a photograph of a print does not show the individual layers directly. Paper, fading, and digitization differences make matters harder: two copies of the same design can look very different.
 
 The project concerns Japanese woodblock prints (*ukiyo-e*); its goal is to recover and explore the layered structure of the printing passes that created the final print. We treat the task as *color-layer decomposition*, not simple color clustering: estimating where, how strongly, and in what shape each ink layer contributes to the image. This tool aims to give researchers and students a way to look at prints as layered color systems, to serve as a research aid and a teaching resource.
-
-## How
 
 ## Approach
 
@@ -22,7 +20,7 @@ flowchart LR
         direction TB
         prep["Preprocess<br/>crop, normalize, filter"]
         decomp["Decompose into layers<br/>computational method"]
-        layerset["LayerSet<br/>colour + per-pixel weight"]
+        layerset["LayerSet<br/>color + per-pixel weight"]
         prep --> decomp --> layerset
     end
 
@@ -35,9 +33,6 @@ flowchart LR
     scan --> prep
     opts --> decomp
     layerset --> viewer
-
-    layerset -.->|planned| export["Export per print<br/>layer PNGs, .ora, manifest.json"]
-    export -.-> editors["Layer-based image editors"]
 ```
 
 
