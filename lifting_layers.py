@@ -358,8 +358,10 @@ def _():
 
     - **RGBXY**: Tan et al. 2018 RGBXY convex-hull palette and layer weights
       (automatic number of layers).
-    - **FSCS baseline**: K-means palette (K = 7) and the 7-layer model following
-      Tian et al. 2021. Official implementation by Preferred Networks
+    - **FSCS** (Fast Soft Color Segmentation, Akimoto et al., CVPR 2020): the
+      official pretrained 7-layer neural network, run on a K-means palette
+      (K = 7) as in the authors' inference notebook. Official implementation by
+      Preferred Networks
       ([pfnet-research/FSCS](https://github.com/pfnet-research/FSCS), MIT license,
       Copyright (c) 2020 Preferred Networks, Inc.); the numpy forward pass is a
       port of its inference code and the weights are converted from its released
@@ -833,7 +835,7 @@ def _(
     _rows = []
     for _name, _layers, _secs in [
         ("RGBXY (Tan et al. 2018, automatic K)", geo, geo_palette_s + geo_decomp_s),
-        ("FSCS baseline (K-means 7)", fscs, fscs_s),
+        ("FSCS (Akimoto et al. 2020, K-means palette)", fscs, fscs_s),
     ]:
         if _layers is None and _name.startswith("RGBXY"):
             _sections.append(
