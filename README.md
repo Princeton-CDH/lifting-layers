@@ -1,47 +1,42 @@
 # Lifting Layers
 
-This repository contains in-progress research software developed for the [CDH](https://cdh.princeton.edu/) project Lifting Layers, a research partnership with Paize Keulemans (East Asian Studies).
+An interactive [marimo](https://marimo.io/) notebook for teaching with Japanese color woodblock prints (*ukiyo-e*), developed for the [CDH](https://cdh.princeton.edu/) project Lifting Layers, a research partnership with Paize Keulemans (East Asian Studies).
 
 ## Why
 
-A 19th-century Japanese color woodblock print (*ukiyo-e*) is built from successive printing passes: a printer inks one carved block, presses paper onto it, and repeats with the next. Only the finished stack survives, and in it one color may run across bodies, garments, and landscape. Inks are semi-transparent and overprint each other, and gradients (*bokashi*) are made by wiping ink unevenly, so a photograph of a print does not show the individual layers directly. Paper, fading, and digitization differences make matters harder: two copies of the same design can look very different.
-
-The project concerns Japanese woodblock prints (*ukiyo-e*); its goal is to recover and explore the layered structure of the printing passes that created the final print. We treat the task as *color-layer decomposition*, not simple color clustering: estimating where, how strongly, and in what shape each ink layer contributes to the image. This tool aims to give researchers and students a way to look at prints as layered color systems, to serve as a research aid and a teaching resource.
+A color woodblock print is made by printing many inked blocks on top of each other, but only the finished print survives, so its color layers can't be seen directly. This notebook splits a print image into a small number of overlapping color layers, so that students can look at a print as a layered color system and discuss how it might have been made. The layers are a computational approximation, not a reconstruction of the actual printing passes or woodblocks.
 
 ## Approach
 
-This repository is for the development of a lightweight Python package that decomposes a print image into a small number of soft color layers (that can represent overprinting and gradients), using methods that draw on published work. The first version is a [marimo](https://marimo.io/) notebook, exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation and no uploads: images stay on the user's computer. A user drags in a print, chooses the number of layers, and inspects the result in a viewer that turns layers on and off and adjusts their opacity.
+The notebook decomposes an image into soft color layers, where each layer is a color plus a per-pixel weight, so a pixel can belong partly to several layers. The number of layers and their colors are chosen automatically from the image. The decomposition applies computational methods drawn from published work on soft color segmentation; The specific method and its sources will be documented once the notebook is ready.
+
+The notebook is exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation, and images stay on the user's computer. A user loads an image and inspects the result in a viewer that turns layers on and off and adjusts their opacity.
 
 ```mermaid
 flowchart LR
-    scan["local image file"]
+    img["Image file<br/>(user input)"]
 
-    subgraph pkg["Python package: lifting_layers"]
-        direction TB
-        prep["Preprocess<br/>crop, normalize, filter"]
-        decomp["Decompose into layers<br/>computational method"]
-        layerset["LayerSet<br/>color + per-pixel weight"]
-        prep --> decomp --> layerset
+    subgraph nb["marimo notebook (HTML + WebAssembly, GitHub Pages)"]
+        direction LR
+        subgraph proc["Processing"]
+            direction TB
+            prep["Preprocess<br/>resize, normalize"]
+            palette["Pick palette colors<br/>automatically"]
+            decomp["Soft color decomposition<br/>(method under evaluation)"]
+            layers["Color layers<br/>color + per-pixel weight"]
+            prep --> palette --> decomp --> layers
+        end
+        subgraph view["Viewer"]
+            viewer["Layer viewer<br/>toggle layers, adjust opacity"]
+        end
+        layers --> viewer
     end
 
-    subgraph app["marimo notebook (HTML + WebAssembly, GitHub Pages)"]
-        direction TB
-        opts["Options<br/>number of layers"]
-        viewer["Layer viewer<br/>toggle layers, adjust opacity"]
-    end
-
-    scan --> prep
-    opts --> decomp
-    layerset --> viewer
+    img --> prep
 ```
-
 
 ## Development
 
-This project uses [git-flow-next](https://git-flow.sh/) with the classic preset (`main` and `develop`):
-
-```bash
-git flow init --preset=classic
-```
+This project uses [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow): create a branch from `main`, open a pull request, and merge after review.
 
 Code in this repository is released under the [Apache 2.0 license](LICENSE).
