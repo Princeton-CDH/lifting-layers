@@ -22,7 +22,7 @@ jobs:
         run: uv sync --locked
       - name: Check notebook and Python
         run: |
-          uv run --locked marimo check lifting_layers.py
+          uv run --locked marimo check lifting_layers.py notebooks/spike_methods.py
           uv run --locked ruff check .
           uv run --locked ruff format --check .
       - name: Check HTML+WASM export
