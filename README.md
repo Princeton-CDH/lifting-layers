@@ -44,4 +44,4 @@ This project uses [git-flow-next](https://git-flow.sh/) with the classic preset 
 git flow init --preset=classic
 ```
 
-Code in this repository is released under the [Apache 2.0 license](LICENSE). Digitized images from museum collections are used for research purposes and are not stored in or republished by this repository.
+Code in this repository is released under the [Apache 2.0 license](LICENSE).
