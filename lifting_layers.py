@@ -16,7 +16,7 @@ with app.setup:
     from PIL import Image
     from scipy.ndimage import uniform_filter
     from scipy.optimize import linprog
-    from scipy.spatial import ConvexHull, Delaunay
+    from scipy.spatial import ConvexHull, Delaunay, QhullError
     from skimage import color as skcolor
 
 
@@ -376,20 +376,28 @@ def _():
     )
     weights_upload = mo.ui.file(
         kind="button",
-        label="FSCS weights (.npz), if not found locally",
+        label="Load FSCS weights (.npz)",
         filetypes=[".npz"],
     )
-    size = mo.ui.dropdown([128, 256, 512, 1024], value=256, label="Long side (px)")
-    mo.vstack([upload, mo.hstack([size, weights_upload], justify="start")])
-    return size, upload, weights_upload
+    upload
+    return upload, weights_upload
 
 
 @app.cell
-def _(size, upload):
+def _():
+    # Images are downscaled to this long side before decomposition. In Pyodide
+    # at 512 px the RGBXY method takes about 5 s and FSCS about 13 s; 1024 px
+    # takes about 11 s and 49 s.
+    LONG_SIDE = 512
+    return (LONG_SIDE,)
+
+
+@app.cell
+def _(LONG_SIDE, upload):
     mo.stop(not upload.value, mo.md("*Upload an image to begin.*"))
     Image.MAX_IMAGE_PIXELS = None
     _im = Image.open(io.BytesIO(upload.contents())).convert("RGB")
-    _s = size.value / max(_im.size)
+    _s = min(1.0, LONG_SIDE / max(_im.size))  # never upscale
     _small = _im.resize(
         (max(1, round(_im.width * _s)), max(1, round(_im.height * _s))),
         Image.Resampling.LANCZOS,
@@ -760,15 +768,12 @@ def _():
 
 @app.cell
 async def _(load_weights, weights_upload):
-    # FSCS weights: an uploaded .npz wins; otherwise the copy shipped in
-    # public/ (read from disk locally, fetched over HTTP in the browser).
+    # FSCS weights: the copy shipped in public/ (read from disk locally, fetched
+    # over HTTP in the browser). An uploaded .npz is only a fallback.
     weights = None
     weights_source = "none"
     try:
-        if weights_upload.value:
-            weights = load_weights(io.BytesIO(weights_upload.contents()))
-            weights_source = "uploaded"
-        elif sys.platform == "emscripten":
+        if sys.platform == "emscripten":
             from pyodide.http import pyfetch
 
             _url = str(mo.notebook_location() / "public" / "fscs_weights_fp16.npz")
@@ -783,6 +788,9 @@ async def _(load_weights, weights_upload):
             if os.path.exists(_path):
                 weights = load_weights(_path)
                 weights_source = _path
+        if weights is None and weights_upload.value:
+            weights = load_weights(io.BytesIO(weights_upload.contents()))
+            weights_source = "uploaded"
     except Exception as _err:  # noqa: BLE001
         weights_source = f"failed: {_err!r}"
     return weights, weights_source
@@ -790,7 +798,11 @@ async def _(load_weights, weights_upload):
 
 @app.cell
 def _(auto_palette_kmeans, fscs_layers, rgbxy_layers, img, weights):
-    geo, (geo_palette_s, geo_decomp_s) = rgbxy_layers(img)
+    try:
+        geo, (geo_palette_s, geo_decomp_s) = rgbxy_layers(img)
+    except QhullError:
+        # Flat, single-colour or single-hue images have no 3D colour hull.
+        geo, geo_palette_s, geo_decomp_s = None, 0.0, 0.0
     if weights is None:
         fscs, fscs_s = None, None
     else:
@@ -812,6 +824,7 @@ def _(
     swatches,
     to_pil,
     weights_source,
+    weights_upload,
 ):
     _sections = [
         mo.md("## Original"),
@@ -822,11 +835,32 @@ def _(
         ("RGBXY (Tan et al. 2018, automatic K)", geo, geo_palette_s + geo_decomp_s),
         ("FSCS baseline (K-means 7)", fscs, fscs_s),
     ]:
+        if _layers is None and _name.startswith("RGBXY"):
+            _sections.append(
+                mo.callout(
+                    mo.md(
+                        f"**{_name}** could not run: this image does not have "
+                        "enough colour variety (for example it is a single colour, "
+                        "a single hue or a plain gradient). Try a different image."
+                    ),
+                    kind="warn",
+                )
+            )
+            continue
         if _layers is None:
             _sections.append(
-                mo.md(
-                    f"## {_name}\n\nFSCS weights not loaded ({weights_source}): upload the `.npz` above, "
-                    "or set `LIFTING_LAYERS_WEIGHTS`."
+                mo.callout(
+                    mo.vstack(
+                        [
+                            mo.md(
+                                f"**{_name}** could not run: the model weights did "
+                                f"not load ({weights_source}). Load the `.npz` "
+                                "weights file manually:"
+                            ),
+                            weights_upload,
+                        ]
+                    ),
+                    kind="warn",
                 )
             )
             continue
