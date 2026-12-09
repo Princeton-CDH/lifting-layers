@@ -718,7 +718,52 @@ def _(fscs_forward, load_weights, weights_upload):
             palette, np.moveaxis(colors, 2, 0), np.moveaxis(alphas, -1, 0)
         ), t1 - t0
 
-    return fscs_layers, rgbxy_layers
+    def merge_similar_layers(layers, max_delta_e=10.0):
+        """Merge layers whose palette colours are nearly identical.
+
+        FSCS always returns 7 layers; when the image has fewer distinct
+        colours, K-means gives near-duplicate palette entries and the network
+        splits their region arbitrarily. Two layers closer than ``max_delta_e``
+        (CIE76 in Lab) are replaced by one layer with alpha a_i + a_j and
+        per-pixel colour (a_i c_i + a_j c_j) / (a_i + a_j), so the
+        reconstruction and the per-pixel alpha sums are unchanged. Repeats
+        until no pair is closer than the threshold.
+
+        Returns (merged LayerSet, number of layers merged away).
+        """
+        palette = [p for p in np.asarray(layers.palette, dtype=np.float64)]
+        colors = [c for c in layers.colors]
+        alphas = [a for a in layers.alphas]
+        merged = 0
+        while len(palette) > 1:
+            lab = skcolor.rgb2lab(np.clip(np.array(palette), 0, 1)[None])[0]
+            dist = np.sqrt(((lab[:, None] - lab[None]) ** 2).sum(-1))
+            dist[np.tril_indices(len(palette))] = np.inf
+            i, j = np.unravel_index(np.argmin(dist), dist.shape)
+            if dist[i, j] >= max_delta_e:
+                break
+            a_sum = alphas[i] + alphas[j]
+            safe = np.abs(a_sum) > 1e-6
+            weighted = (
+                alphas[i][..., None] * colors[i] + alphas[j][..., None] * colors[j]
+            )
+            mean_color = 0.5 * (colors[i] + colors[j])
+            colors[i] = np.where(
+                safe[..., None],
+                weighted / np.where(safe, a_sum, 1.0)[..., None],
+                mean_color,
+            )
+            mass_i, mass_j = np.abs(alphas[i]).sum(), np.abs(alphas[j]).sum()
+            palette[i] = (palette[i] * mass_i + palette[j] * mass_j) / max(
+                mass_i + mass_j, 1e-12
+            )
+            alphas[i] = a_sum
+            for lst in (palette, colors, alphas):
+                del lst[j]
+            merged += 1
+        return LayerSet(np.array(palette), np.array(colors), np.array(alphas)), merged
+
+    return fscs_layers, merge_similar_layers, rgbxy_layers
 
 
 @app.cell
@@ -799,23 +844,27 @@ async def _(load_weights, weights_upload):
 
 
 @app.cell
-def _(auto_palette_kmeans, fscs_layers, rgbxy_layers, img, weights):
+def _(
+    auto_palette_kmeans, fscs_layers, merge_similar_layers, rgbxy_layers, img, weights
+):
     try:
         geo, (geo_palette_s, geo_decomp_s) = rgbxy_layers(img)
     except QhullError:
         # Flat, single-colour or single-hue images have no 3D colour hull.
         geo, geo_palette_s, geo_decomp_s = None, 0.0, 0.0
     if weights is None:
-        fscs, fscs_s = None, None
+        fscs, fscs_s, fscs_merged = None, None, 0
     else:
         fscs, fscs_s = fscs_layers(img, auto_palette_kmeans(img, k=7, seed=0), weights)
-    return fscs, fscs_s, geo, geo_decomp_s, geo_palette_s
+        fscs, fscs_merged = merge_similar_layers(fscs)
+    return fscs, fscs_merged, fscs_s, geo, geo_decomp_s, geo_palette_s
 
 
 @app.cell
 def _(
     compose,
     fscs,
+    fscs_merged,
     fscs_s,
     geo,
     geo_decomp_s,
@@ -871,6 +920,7 @@ def _(
             {
                 "method": _name,
                 "K": len(_layers.alphas),
+                "layers_merged": fscs_merged if _name.startswith("FSCS") else 0,
                 "mean_dE": round(mean_delta_e(img, _recon), 2),
                 "seconds": round(_secs, 1),
             }
