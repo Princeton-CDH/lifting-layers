@@ -14,7 +14,7 @@ This repository is for the development of a lightweight Python package that deco
 
 ```mermaid
 flowchart LR
-    scan["Museum scan<br/>(local image file)"]
+    scan["local image file"]
 
     subgraph pkg["Python package: lifting_layers"]
         direction TB
