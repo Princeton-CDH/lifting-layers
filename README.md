@@ -8,13 +8,13 @@ Use `uv` to install dependencies and run the notebook.
 
 ```bash
 uv sync --dev
-uv run marimo edit layers.py
+uv run marimo edit lifting_layers.py
 ```
 
 To test or debug the HTML+WASM export locally, export in edit mode and serve:
 
 ```bash
-uv run marimo export html-wasm --mode edit layers.py -o test/index.html
+uv run marimo export html-wasm --mode edit lifting_layers.py -o test/index.html
 python -m http.server --directory test
 ```
 

@@ -22,8 +22,8 @@ jobs:
         run: uv sync --locked
       - name: Check notebook and Python
         run: |
-          uv run --locked marimo check layers.py
+          uv run --locked marimo check lifting_layers.py
           uv run --locked ruff check .
           uv run --locked ruff format --check .
       - name: Check HTML+WASM export
-        run: uv run --locked marimo export html-wasm --mode edit layers.py -o build/index.html
+        run: uv run --locked marimo export html-wasm --mode edit lifting_layers.py -o build/index.html
