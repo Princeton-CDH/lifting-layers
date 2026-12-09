@@ -170,7 +170,7 @@ def outside_rms_error(hull_vertices, colors, counts):
 
 
 @app.function
-def auto_palette_hull(img, rmse_tol=2.0 / 255.0, max_k=16):
+def auto_palette_rgbxy(img, rmse_tol=2.0 / 255.0, max_k=16):
     """Palette by progressive convex hull simplification.
 
     The convex hull of the pixel colors is simplified by repeatedly collapsing
@@ -179,6 +179,10 @@ def auto_palette_hull(img, rmse_tol=2.0 / 255.0, max_k=16):
     quantized to 8 levels, to the hull) is checked; when it exceeds
     ``rmse_tol`` the previous hull is returned.  The result is never larger
     than ``max_k`` vertices.
+
+    Reference: J. Tan, J. Echevarria, Y. Gingold, "Efficient palette-based
+    decomposition and recoloring of images via RGBXY-space geometry", ACM
+    Transactions on Graphics (SIGGRAPH Asia) 37(6), 2018.
 
     img: (H, W, 3) float in [0, 1].  Returns (K, 3) float in [0, 1].
     """
@@ -313,11 +317,15 @@ def star_triangulation_weights(colors, palette):
 
 
 @app.function
-def decompose_geometric(img, palette):
+def decompose_rgbxy(img, palette):
     """Mixing weights of every pixel with respect to the palette (RGBXY
     method): a 5D convex hull of (R, G, B, x, y) gives a Delaunay-barycentric
     weighting of its vertices, and each vertex gets RGB weights from a star
     triangulation of the palette hull.
+
+    Reference: J. Tan, J. Echevarria, Y. Gingold, "Efficient palette-based
+    decomposition and recoloring of images via RGBXY-space geometry", ACM
+    Transactions on Graphics (SIGGRAPH Asia) 37(6), 2018.
 
     img: (H, W, 3) float in [0, 1]; palette: (K, 3).
     Returns (H, W, K) float, non-negative, summing to 1 per pixel.
@@ -348,7 +356,7 @@ def _():
     Upload an image; every method below is run on it and the results are shown
     side by side.
 
-    - **Geometric**: Tan et al. 2018 RGBXY convex-hull palette and layer weights
+    - **RGBXY**: Tan et al. 2018 RGBXY convex-hull palette and layer weights
       (automatic number of layers).
     - **FSCS baseline**: K-means palette (K = 7) and the 7-layer model following
       Tian et al. 2021. Official implementation by Preferred Networks
@@ -680,11 +688,11 @@ def _():
 
 @app.cell
 def _(fscs_forward, load_weights, weights_upload):
-    def geometric_layers(img):
+    def rgbxy_layers(img):
         t0 = time.perf_counter()
-        palette = auto_palette_hull(img)
+        palette = auto_palette_rgbxy(img)
         t1 = time.perf_counter()
-        alphas = np.moveaxis(decompose_geometric(img, palette), -1, 0)
+        alphas = np.moveaxis(decompose_rgbxy(img, palette), -1, 0)
         t2 = time.perf_counter()
         k = len(palette)
         colors = np.broadcast_to(
@@ -700,7 +708,7 @@ def _(fscs_forward, load_weights, weights_upload):
             palette, np.moveaxis(colors, 2, 0), np.moveaxis(alphas, -1, 0)
         ), t1 - t0
 
-    return fscs_layers, geometric_layers
+    return fscs_layers, rgbxy_layers
 
 
 @app.cell
@@ -781,8 +789,8 @@ async def _(load_weights, weights_upload):
 
 
 @app.cell
-def _(auto_palette_kmeans, fscs_layers, geometric_layers, img, weights):
-    geo, (geo_palette_s, geo_decomp_s) = geometric_layers(img)
+def _(auto_palette_kmeans, fscs_layers, rgbxy_layers, img, weights):
+    geo, (geo_palette_s, geo_decomp_s) = rgbxy_layers(img)
     if weights is None:
         fscs, fscs_s = None, None
     else:
@@ -811,7 +819,7 @@ def _(
     ]
     _rows = []
     for _name, _layers, _secs in [
-        ("Geometric (Tan 2018, automatic K)", geo, geo_palette_s + geo_decomp_s),
+        ("RGBXY (Tan et al. 2018, automatic K)", geo, geo_palette_s + geo_decomp_s),
         ("FSCS baseline (K-means 7)", fscs, fscs_s),
     ]:
         if _layers is None:
