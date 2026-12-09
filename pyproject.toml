@@ -1,0 +1,36 @@
+[project]
+name = "lifting-layers"
+version = "0.1.0"
+description = "Interactive marimo notebook for exploring color layers in Japanese woodblock prints"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "marimo>=0.25.2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.3",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"layers.py" = [
+    "B018",    # notebook display expressions
+    "PLR1711", # marimo-generated cell returns
+]
+
+[tool.marimo.display]
+cell_output = "below"  # display output below code instead of above (more like jupyter)
+theme = "system"      # honor user preference, including in static html exports
+
+[tool.marimo.save]
+format_on_save = true
+
+[tool.marimo.formatting]
+line_length = 88  # match Ruff's default
+
+[tool.marimo.diagnostics]
+enabled = true
+
+[tool.marimo.experimental]
+lsp = true
