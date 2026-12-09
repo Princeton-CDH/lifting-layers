@@ -8,7 +8,7 @@ A color woodblock print is made by printing many inked blocks on top of each oth
 
 ## Approach
 
-The notebook decomposes an image into soft color layers, where each layer is a color plus a per-pixel weight, so a pixel can belong partly to several layers. The number of layers and their colors are chosen automatically from the image. The decomposition applies computational methods drawn from published work on soft color segmentation; The specific method and its sources will be documented once the notebook is ready.
+The notebook decomposes an image into soft color layers, where each layer is a color plus a per-pixel weight, so a pixel can belong partly to several layers. The layer colors are chosen automatically from the image. The decomposition applies computational methods drawn from published work on soft color segmentation; The specific method and its sources will be documented once the notebook is ready.
 
 The notebook is exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation, and images stay on the user's computer. A user loads an image and inspects the result in a viewer that turns layers on and off and adjusts their opacity.
 
