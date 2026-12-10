@@ -37,8 +37,8 @@ flowchart LR
     end
 
     file(["Image file"]) --> load
-    prep -- "image array" --> palette
-    decomp -- "LayerSet" --> viewer
+    prep --> palette
+    decomp --> viewer
 ```
 
 ## Development
