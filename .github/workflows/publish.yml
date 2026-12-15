@@ -28,9 +28,9 @@ jobs:
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - name: Install python dependencies
-        run: uv sync
+        run: uv sync --locked
       - name: Export notebook to html+wasm in edit mode
-        run: uv run marimo export html-wasm --mode edit lifting_layers.py -o build/index.html
+        run: uv run --locked marimo export html-wasm --mode edit lifting_layers.py -o build/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
