@@ -8,31 +8,37 @@ A color woodblock print is made by printing many inked blocks on top of each oth
 
 ## Approach
 
-The notebook decomposes an image into soft color layers, where each layer is a color plus a per-pixel weight, so a pixel can belong partly to several layers. The number of layers and their colors are chosen automatically from the image. The decomposition applies computational methods drawn from published work on soft color segmentation; The specific method and its sources will be documented once the notebook is ready.
+The notebook decomposes an image into soft color layers, where each layer is a color plus a per-pixel weight, so a pixel can belong partly to several layers. The layer colors are chosen automatically from the image. The decomposition applies computational methods drawn from published work on soft color segmentation; The specific method and its sources will be documented once the notebook is ready.
 
 The notebook is exported as HTML + WebAssembly and hosted on GitHub Pages, so it runs in the browser with no installation, and images stay on the user's computer. A user loads an image and inspects the result in a viewer that turns layers on and off and adjusts their opacity.
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 20, "rankSpacing": 30}}}%%
 flowchart LR
-    img["Image file<br/>(user input)"]
-
-    subgraph nb["marimo notebook (HTML + WebAssembly, GitHub Pages)"]
-        direction LR
-        subgraph proc["Processing"]
-            direction TB
-            prep["Preprocess<br/>resize, normalize"]
-            palette["Pick palette colors<br/>automatically"]
-            decomp["Soft color decomposition<br/>(method under evaluation)"]
-            layers["Color layers<br/>color + per-pixel weight"]
-            prep --> palette --> decomp --> layers
-        end
-        subgraph view["Viewer"]
-            viewer["Layer viewer<br/>toggle layers, adjust opacity"]
-        end
-        layers --> viewer
+    subgraph input["Input"]
+        direction TB
+        load["load_image"]
+        prep["preprocess"]
+        load --> prep
     end
 
-    img --> prep
+    subgraph method["Decomposition (FSCS)"]
+        direction TB
+        palette["auto_palette"]
+        decomp["decompose"]
+        palette --> decomp
+    end
+
+    subgraph viewer["Viewer"]
+        direction TB
+        display["display_layers"]
+        stack["stack_layers"]
+        display ~~~ stack
+    end
+
+    file(["Image file"]) --> load
+    prep --> palette
+    decomp --> viewer
 ```
 
 ## Development
